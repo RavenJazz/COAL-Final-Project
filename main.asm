@@ -12,7 +12,7 @@ TITLE Library Book Borrowing & File Management System
     LAST_BORROWER dw 10 dup(0)      ; Stores the ID of the most recent borrower per book (0 = none)
     TOTAL_FINES   dw 0				; Accumulator for total overdue fines collected (0-65535)
 
-	Intro db 13, 10, '========================================', 13, 10 		; Intro is the multiline string that will pop-up at the start of the program, 
+	Intro db 13, 10, '========================================', 13, 10 ; Intro is the multiline string that will pop-up at the start of the program, 
           db '  8086 LIBRARY BORROWING & FINE SYSTEM  ', 13, 10			; where 13 = Carriage Return, 10 = Line Feed, '$' = End of string
 		  db '========================================', 13, 10			; -> It is used in the pop_up Function of the program.
 		  db '  [1] Add New Book Record               ', 13, 10
@@ -26,12 +26,15 @@ TITLE Library Book Borrowing & File Management System
 
 	Choice db ?			; Variable that holds the value of the choice of the user in the first part of the program.
 
-	Add_Book db 13, 10, '1$' 
+	; Just Placeholders for now
+	Add_Book db 13, 10, '1$'
 	Borrow_Book db 13, 10, '2$' 
 	Return_Book db 13, 10, '3$' 
 	Search_Book db 13, 10, '4$' 
-	Master_Lib db 13, 10, '5$' 
-	Error_Choice db 13, 10, '================================', 13, 10
+	Master_Lib db 13, 10, '5$'
+
+
+	Error_Choice db 13, 10, '================================', 13, 10	;Multiline String for handling error of user	
 	             db 'Invalid Choice - Pick from [1-6]', 13, 10
 	             db '================================$'
 
