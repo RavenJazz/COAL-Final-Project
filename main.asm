@@ -50,12 +50,61 @@ TITLE Library Book Borrowing & File Management System
 	Add_BookCategory_Error db 13, 10, 'Invalid Category$'
 	Add_BookCopies_Error db 13, 10, 'Invalid Number of Copies$'
 
-	; Just Placeholders for now
+	; List of Strings for the Borrow_Book function
+	Borrow_BookID db 13, 10, 'Enter Book ID (1000-9999): $' 
+	Borrow_BookTitle db 13, 10, 'Book: $' 
+	Book_Borrower db 13, 10, 'Enter Borrower / Student ID (1000-9999): $' 
+	Book_Borrowed db '[OK] Book checked out to Borrower . Remaining Copies: $' 
+
+	; List of Strings for the Return_Book function
+	Return_BookID db 13, 10, 'Enter Book ID (1000-9999): $'
+	Return_BookTitle db 13, 10, 'Book: $'
+	Return_BookDays db 13, 10, 'Enter Days Overdue (0 if on time): $'
+	Return_BookReceiptHead db 13, 10, '----------------------------------------'
+					 	   db		  '         LIBRARY RETURN RECEIPT         ' 13, 10
+					 	   db		  '----------------------------------------$'
+	Return_BookIDReceipt db 13, 10, 	'Book ID        : $'
+	Return_BookTitleReceipt db 13, 10, 	'Book Title     : $'
+	Return_BookDaysReceipt db 13, 10, 	'Days Overdue   : $'
+	Return_BookFineReceipt db 13, 10, 	'Base Fine      : $'
+	Return_BookChargeReceipt db 13, 10, 'Late Surcharge : $'
+	Return_BookTotalFine db 13, 10, 	 '----------------------------------------', 13, 10
+						 db 			 '   TOTAL FINE DUE : $'
+	Return_BookAvailbleCopies db 13, 10, '========================================', 13, 10
+							  db 		 ' [OK] Book returned. Available Copies: $' 
+
+
+	; List of Strings for the Search_Book function
+	Search_BookID db 13, 10, 'Enter Book ID (1000-9999): $'
+	Search_BookDeets db 13, 10, '========================================' 13, 10
+					 db         '           BOOK RECORD DETAILS          ' 13, 10
+					 db         '========================================$'
+	Search_BookIDDeets db 13, 10, 		'Book ID        : $'
+	Search_BookTitleDeets db 13, 10, 	'Book Title     : $'
+	Search_BookCategoryDeets db 13, 10, 'Category       : $'
+	Search_BookCopies db 13, 10, 		'Total Copies   : $'
+	Search_BookAvailable db 13, 10, 	'Available      : $'
+	Search_BookBorrower db 13, 10, 		'Last Borrower  : $'
+	Search_BookStatus db 13, 10, 		'Status         : $'
+	Search_BookDeetsFooter db 13, 10, '========================================$'
+
+	; List of Strings for the Master_Lib function
+    Master_LibHeader db 13, 10, '============================================================', 13, 10
+                   db '             MASTER LIBRARY CIRCULATION SUMMARY             ', 13, 10
+                   db '============================================================', 13, 10
+                   db 'ID    TITLE                CAT       AVAIL/TOT  STATUS', 13, 10
+                   db '------------------------------------------------------------', 13, 10, '$'
+    Master_LibTot1   db '------------------------------------------------------------', 13, 10
+                   db 'Total Cataloged Titles   : $'
+    Master_LibTot2   db 13, 10, 'Total Copies Out on Loan : $'
+    Master_LibTot3   db 13, 10, 'Total Overdue Fines Paid : $'
+    Master_LibFooter db 13, 10, '============================================================', 13, 10, '$'
+
+	; Just Placeholders for now DELETE when List of String are added to the given functions
 	Borrow_Book db 13, 10, '2$' 
 	Return_Book db 13, 10, '3$' 
 	Search_Book db 13, 10, '4$' 
 	Master_Lib db 13, 10, '5$'
-
 
 	Error_Choice db 13, 10, '================================', 13, 10	;Multiline String for handling error of user	
 	             db 'Invalid Choice - Pick from [1-6]', 13, 10

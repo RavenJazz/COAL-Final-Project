@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="qUXTorrUG6EkEX0c2xe1">
+    <mxGraphModel dx="4478" dy="2443" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Start add_book" vertex="1">
+          <mxGeometry height="45" width="130" x="220" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="init_slot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Search for empty slot" vertex="1">
+          <mxGeometry height="45" width="170" x="200" y="95" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="init_slot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_slot" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Is there an empty slot?" vertex="1">
+          <mxGeometry height="80" width="160" x="205" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="init_slot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="d_slot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_full" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Library is&#xa;Already Full&#39;" vertex="1">
+          <mxGeometry height="45" width="150" x="450" y="187.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e_slot_no" edge="1" parent="1" source="d_slot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_full" value="No">
+          <mxGeometry relative="1" x="0.0118" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ret_full" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Return to Menu" vertex="1">
+          <mxGeometry height="45" width="120" x="640" y="187.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e_full_ret" edge="1" parent="1" source="err_full" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="ret_full">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="save_slot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Save the slot for the book being added" vertex="1">
+          <mxGeometry height="40" width="160" x="205" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="e_slot_yes" edge="1" parent="1" source="d_slot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="save_slot" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="in_id" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Input of Book ID" vertex="1">
+          <mxGeometry height="45" width="190" x="190" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="save_slot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_id_range" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="ID between&#xa;1000 - 9999?" vertex="1">
+          <mxGeometry height="75" width="140" x="215" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="in_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="d_id_range">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_id" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Invalid Book ID&#39;" vertex="1">
+          <mxGeometry height="45" width="160" x="450" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="e_id_no" edge="1" parent="1" source="d_id_range" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_id" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_id_loop" edge="1" parent="1" source="err_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;exitX=0.5;exitY=0;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="377.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d_id_dup" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Book ID Already&lt;br&gt;Exists?" vertex="1">
+          <mxGeometry height="75" width="150" x="210" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="e_id_yes" edge="1" parent="1" source="d_id_range" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="d_id_dup" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_dup" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Book ID&#xa;Already Exists&#39;" vertex="1">
+          <mxGeometry height="45" width="160" x="450" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dup_yes" edge="1" parent="1" source="d_id_dup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_dup" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dup_loop" edge="1" parent="1" source="err_dup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;exitX=1;exitY=0.5;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="572.5" />
+              <mxPoint x="640" y="377.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="in_title" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Input Book Title" vertex="1">
+          <mxGeometry height="45" width="190" x="190" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dup_no" edge="1" parent="1" source="d_id_dup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="in_title" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_title" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Title Length is&lt;br&gt;1 to 19 Chars?" vertex="1">
+          <mxGeometry height="75" width="140" x="215" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="in_title" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="d_title">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_title" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Too Long&#xa;Book Title&#39;" vertex="1">
+          <mxGeometry height="45" width="160" x="450" y="735" as="geometry" />
+        </mxCell>
+        <mxCell id="e_title_no" edge="1" parent="1" source="d_title" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_title" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_title_loop" edge="1" parent="1" source="err_title" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;exitX=0.5;exitY=0;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_title">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="667.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="in_cat" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Input Category" vertex="1">
+          <mxGeometry height="45" width="180" x="195" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="e_title_yes" edge="1" parent="1" source="d_title" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="in_cat" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_cat" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Is the category in&lt;br&gt;1 to 4?" vertex="1">
+          <mxGeometry height="75" width="140" x="215" y="905" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="in_cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="d_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_cat" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Invalid Category&#39;" vertex="1">
+          <mxGeometry height="45" width="160" x="450" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cat_no" edge="1" parent="1" source="d_cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_cat" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cat_loop" edge="1" parent="1" source="err_cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;exitX=0.5;exitY=0;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_cat">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="852.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="in_copies" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Input Total Copies" vertex="1">
+          <mxGeometry height="45" width="190" x="190" y="1015" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cat_yes" edge="1" parent="1" source="d_cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="in_copies" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d_copies" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Copies&#xa;1 to 10?" vertex="1">
+          <mxGeometry height="75" width="140" x="215" y="1090" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="in_copies" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="d_copies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="err_copies" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;Invalid Number&#xa;of Copies&#39;" vertex="1">
+          <mxGeometry height="45" width="160" x="450" y="1105" as="geometry" />
+        </mxCell>
+        <mxCell id="e_copies_no" edge="1" parent="1" source="d_copies" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="err_copies" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_copies_loop" edge="1" parent="1" source="err_copies" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;exitX=0.5;exitY=0;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="in_copies">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="1037.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="save_all" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Saves the book details into the array" vertex="1">
+          <mxGeometry height="60" width="170" x="200" y="1198" as="geometry" />
+        </mxCell>
+        <mxCell id="e_copies_yes" edge="1" parent="1" source="d_copies" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);defaultLabelBackgroundColor=page;" target="save_all" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="msg_ok" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Display &#39;[OK] Book record&#xa;added to library catalog.&#39;" vertex="1">
+          <mxGeometry height="45" width="180" x="195" y="1290" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="save_all" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="msg_ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=light-dark(#FFFFFF,#FFFFFF);strokeColor=light-dark(#000000,#000000);fontColor=light-dark(#000000,#000000);" value="Return to Menu" vertex="1">
+          <mxGeometry height="45" width="120" x="225" y="1365" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="msg_ok" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=light-dark(#FFFFFF,#000000);strokeColor=light-dark(#000000,#000000);" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
