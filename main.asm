@@ -11,6 +11,7 @@ TITLE Library Book Borrowing & File Management System
     BOOK_AVAIL    db 10 dup(0)      ; Currently available copies on shelf (0-10)
     LAST_BORROWER dw 10 dup(0)      ; Stores the ID of the most recent borrower per book (0 = none)
     TOTAL_FINES   dw 0				; Accumulator for total overdue fines collected (0-65535)
+    TOTAL_BORROWED dw 0             ; [MEMBER 2] Count of all successful borrow transactions
 	; Input for Title (Max 25 chars to detect if user inputs more than 19 chars)
     Title_Buffer    db 25           ; Max char that will be accepted
     Title_Len       db ?            ; Actual characters typed (excluding Enter)
@@ -54,14 +55,21 @@ TITLE Library Book Borrowing & File Management System
 	Borrow_BookID db 13, 10, 'Enter Book ID (1000-9999): $' 
 	Borrow_BookTitle db 13, 10, 'Book: $' 
 	Book_Borrower db 13, 10, 'Enter Borrower / Student ID (1000-9999): $' 
-	Book_Borrowed db '[OK] Book checked out to Borrower . Remaining Copies: $' 
+	; [MEMBER 2] The original Book_Borrowed string had the borrower ID and copy count in the MIDDLE of
+	; the sentence, so it is split in 2 parts. The numbers are printed between them with print_number.
+	Book_Borrowed1 db 13, 10, '[OK] Book checked out to Borrower $'
+	Book_Borrowed2 db '. Remaining Copies: $'
+	Borrow_AvailLbl db ' | Available Copies: $'
+	Borrow_Invalid_Err db 13, 10, '[ERR] Invalid Borrower ID.$'
+	Borrow_Stock_Err db 13, 10, '[ERR] Out of stock. All copies are currently borrowed.$'
+	Book_NotFound_Err db 13, 10, '[ERR] Book ID not found in catalog.$'
 
 	; List of Strings for the Return_Book function
 	Return_BookID db 13, 10, 'Enter Book ID (1000-9999): $'
 	Return_BookTitle db 13, 10, 'Book: $'
 	Return_BookDays db 13, 10, 'Enter Days Overdue (0 if on time): $'
 	Return_BookReceiptHead db 13, 10, '----------------------------------------'
-					 	   db		  '         LIBRARY RETURN RECEIPT         ' 13, 10
+					 	   db		  '         LIBRARY RETURN RECEIPT         ', 13, 10
 					 	   db		  '----------------------------------------$'
 	Return_BookIDReceipt db 13, 10, 	'Book ID        : $'
 	Return_BookTitleReceipt db 13, 10, 	'Book Title     : $'
@@ -76,8 +84,8 @@ TITLE Library Book Borrowing & File Management System
 
 	; List of Strings for the Search_Book function
 	Search_BookID db 13, 10, 'Enter Book ID (1000-9999): $'
-	Search_BookDeets db 13, 10, '========================================' 13, 10
-					 db         '           BOOK RECORD DETAILS          ' 13, 10
+	Search_BookDeets db 13, 10, '========================================', 13, 10
+					 db         '           BOOK RECORD DETAILS          ', 13, 10
 					 db         '========================================$'
 	Search_BookIDDeets db 13, 10, 		'Book ID        : $'
 	Search_BookTitleDeets db 13, 10, 	'Book Title     : $'
@@ -87,6 +95,14 @@ TITLE Library Book Borrowing & File Management System
 	Search_BookBorrower db 13, 10, 		'Last Borrower  : $'
 	Search_BookStatus db 13, 10, 		'Status         : $'
 	Search_BookDeetsFooter db 13, 10, '========================================$'
+	; [MEMBER 2] Extra strings for Search_Book (category names, status text, "none" for no borrower)
+	Cat_CS   db 'CS/IT$'
+	Cat_Sci  db 'Science$'
+	Cat_Hist db 'History$'
+	Cat_Lit  db 'Literature$'
+	Status_Avail db 'AVAILABLE$'
+	Status_Out   db 'ALL COPIES BORROWED$'
+	No_Borrower  db 'None$'
 
 	; List of Strings for the Master_Lib function
     Master_LibHeader db 13, 10, '============================================================', 13, 10
@@ -101,9 +117,7 @@ TITLE Library Book Borrowing & File Management System
     Master_LibFooter db 13, 10, '============================================================', 13, 10, '$'
 
 	; Just Placeholders for now DELETE when List of String are added to the given functions
-	Borrow_Book db 13, 10, '2$' 
 	Return_Book db 13, 10, '3$' 
-	Search_Book db 13, 10, '4$' 
 	Master_Lib db 13, 10, '5$'
 
 	Error_Choice db 13, 10, '================================', 13, 10	;Multiline String for handling error of user	
@@ -158,9 +172,7 @@ Choice1:
 	call add_book
 	jmp end_switch			; Acts as break like in a switch-case function
 Choice2:
-	mov ah, 09h
-	lea dx, Borrow_Book		; Displays Borrow_Book String
-	int 21h
+	call borrow_book		; [MEMBER 2] Borrow a Book (Checkout)
 	jmp end_switch
 Choice3:
 	mov ah, 09h
@@ -168,9 +180,7 @@ Choice3:
 	int 21h
 	jmp end_switch
 Choice4:
-	mov ah, 09h
-	lea dx, Search_Book		; Displays Search_Book String
-	int 21h
+	call search_book		; [MEMBER 2] Search Book & Check Availability
 	jmp end_switch
 Choice5:
 	mov ah, 09h
@@ -381,5 +391,310 @@ invalid_digit:						; Flush remaining characters until Enter is pressed
 		pop bx
 		ret
 read_number endp
+
+;==============================================================================
+; [MEMBER 2] BEGIN: find_book, borrow_book, search_book + helpers
+;==============================================================================
+
+;------------------------------------------------------------------------------
+; find_book  (shared lookup routine - used by Borrow AND Search)
+;   Input : AX = Book ID to look for
+;   Output: CF = 0 -> found,     BX = record index (0-9)
+;           CF = 1 -> not found, BX = undefined
+;   Offset formulas (index is kept in BX, byte offset for words is index*2):
+;       word arrays  (BOOK_IDS, LAST_BORROWER) : BASE + index*2   (SI = BX*2)
+;       byte arrays  (BOOK_CAT, BOOK_TOTAL, BOOK_AVAIL) : BASE + index (BX)
+;       titles                                  : BOOK_TITLES + index*20
+;   Preserves every register except BX and the flags.
+;------------------------------------------------------------------------------
+find_book proc
+	push cx
+	push si
+	mov cx, 10					; 10 records to check -> LOOP counter
+	mov si, 0					; SI = word offset (steps of 2, because BOOK_IDS is DW)
+	mov bx, 0					; BX = record index (steps of 1)
+Find_loop:
+	cmp BOOK_IDS[si], ax		; Does this slot hold the ID we want? (empty slot = 0 never matches, ID >= 1000)
+	je Find_hit					; Equal -> jump to found
+	add si, 2					; Next word
+	inc bx						; Next index
+	loop Find_loop				; CX-1, repeat while CX != 0
+	stc							; Fell out of the loop: set carry flag = NOT FOUND
+	jmp Find_exit
+Find_hit:
+	clc							; Clear carry flag = FOUND
+Find_exit:
+	pop si						; POP does not change flags, so CF survives
+	pop cx
+	ret
+find_book endp
+
+;------------------------------------------------------------------------------
+; borrow_book  (menu option 2)
+;   Steps: ask Book ID -> find it -> show title + copies -> reject if 0 copies
+;          -> ask Borrower ID -> save it, BOOK_AVAIL-1, TOTAL_BORROWED+1
+;   Register roles: BX = record index, SI = BX*2 (word offset), AX = numbers
+;   Jump conditions: JC  = book not found (carry set by find_book)
+;                    JE  = BOOK_AVAIL = 0 (out of stock)
+;                    JB  = borrower ID < 1000;  JE (0FFFFh) = unreadable input
+;------------------------------------------------------------------------------
+borrow_book proc
+	mov ah, 09h
+	lea dx, Borrow_BookID		; "Enter Book ID (1000-9999): "
+	int 21h
+	call read_number			; AX = typed number (0FFFFh if invalid)
+	call find_book				; BX = index, CF = 1 if not found
+	jc Borrow_notfound			; Not in catalog -> error
+
+	mov ah, 09h
+	lea dx, Borrow_BookTitle	; "Book: "
+	int 21h
+	call print_title			; Prints title of record BX
+	mov ah, 09h
+	lea dx, Borrow_AvailLbl		; " | Available Copies: "
+	int 21h
+	mov al, BOOK_AVAIL[bx]		; Byte array -> BASE + BX
+	mov ah, 0					; Clear AH so AX = 0..10
+	call print_number
+
+	cmp BOOK_AVAIL[bx], 0		; Is there at least 1 copy on the shelf?
+	je Borrow_nostock			; 0 copies -> reject
+
+Borrow_ask:						; Borrower ID input (loops until valid, like the other inputs)
+	mov ah, 09h
+	lea dx, Book_Borrower		; "Enter Borrower / Student ID (1000-9999): "
+	int 21h
+	call read_number
+	cmp ax, 1000				; Must be >= 1000
+	jb Borrow_badid
+	cmp ax, 0FFFFh				; 0FFFFh is read_number's "invalid" marker
+	je Borrow_badid
+
+	; --- Record the checkout ---
+	mov si, bx					; SI = index
+	shl si, 1					; SI = index * 2 (LAST_BORROWER is a word array)
+	mov LAST_BORROWER[si], ax	; Remember who borrowed it
+	dec BOOK_AVAIL[bx]			; One less copy on the shelf (safe: we checked > 0 above)
+	inc TOTAL_BORROWED			; One more borrow transaction
+
+	; --- Success message: "[OK] Book checked out to Borrower 20261. Remaining Copies: 1." ---
+	mov ah, 09h
+	lea dx, Book_Borrowed1
+	int 21h
+	mov ax, LAST_BORROWER[si]	; Borrower ID we just saved
+	call print_number
+	mov ah, 09h
+	lea dx, Book_Borrowed2
+	int 21h
+	mov al, BOOK_AVAIL[bx]		; Remaining copies after the decrement
+	mov ah, 0
+	call print_number
+	mov ah, 02h					; Print the final "."
+	mov dl, '.'
+	int 21h
+	ret
+
+Borrow_badid:
+	mov ah, 09h
+	lea dx, Borrow_Invalid_Err
+	int 21h
+	jmp Borrow_ask				; Ask for the borrower ID again
+Borrow_nostock:
+	mov ah, 09h
+	lea dx, Borrow_Stock_Err
+	int 21h
+	ret
+Borrow_notfound:
+	mov ah, 09h
+	lea dx, Book_NotFound_Err
+	int 21h
+	ret
+borrow_book endp
+
+;------------------------------------------------------------------------------
+; search_book  (menu option 4)
+;   Steps: ask Book ID -> find it -> print every field of record BX
+;   Register roles: BX = record index (byte arrays), SI = BX*2 (word arrays)
+;   Jump conditions: JC = not found;  JE = last borrower is 0 -> print "None";
+;                    JE = BOOK_AVAIL is 0 -> status ALL COPIES BORROWED
+;------------------------------------------------------------------------------
+search_book proc
+	mov ah, 09h
+	lea dx, Search_BookID		; "Enter Book ID (1000-9999): "
+	int 21h
+	call read_number
+	call find_book
+	jc Search_notfound
+
+	mov si, bx
+	shl si, 1					; SI = index * 2 for the word arrays
+
+	mov ah, 09h
+	lea dx, Search_BookDeets	; Header box
+	int 21h
+
+	mov ah, 09h
+	lea dx, Search_BookIDDeets	; "Book ID        : "
+	int 21h
+	mov ax, BOOK_IDS[si]
+	call print_number
+
+	mov ah, 09h
+	lea dx, Search_BookTitleDeets	; "Book Title     : "
+	int 21h
+	call print_title			; Title at BOOK_TITLES + BX*20
+
+	mov ah, 09h
+	lea dx, Search_BookCategoryDeets	; "Category       : "
+	int 21h
+	mov al, BOOK_CAT[bx]
+	call print_category			; 1..4 -> CS/IT, Science, History, Literature
+
+	mov ah, 09h
+	lea dx, Search_BookCopies	; "Total Copies   : "
+	int 21h
+	mov al, BOOK_TOTAL[bx]
+	mov ah, 0
+	call print_number
+
+	mov ah, 09h
+	lea dx, Search_BookAvailable	; "Available      : "
+	int 21h
+	mov al, BOOK_AVAIL[bx]
+	mov ah, 0
+	call print_number
+
+	mov ah, 09h
+	lea dx, Search_BookBorrower	; "Last Borrower  : "
+	int 21h
+	mov ax, LAST_BORROWER[si]
+	cmp ax, 0					; 0 = nobody has borrowed it yet
+	je Search_noborrower
+	call print_number
+	jmp Search_status
+Search_noborrower:
+	mov ah, 09h
+	lea dx, No_Borrower
+	int 21h
+
+Search_status:
+	mov ah, 09h
+	lea dx, Search_BookStatus	; "Status         : "
+	int 21h
+	cmp BOOK_AVAIL[bx], 0
+	je Search_allout
+	mov ah, 09h
+	lea dx, Status_Avail		; AVAILABLE
+	int 21h
+	jmp Search_footer
+Search_allout:
+	mov ah, 09h
+	lea dx, Status_Out			; ALL COPIES BORROWED
+	int 21h
+Search_footer:
+	mov ah, 09h
+	lea dx, Search_BookDeetsFooter
+	int 21h
+	ret
+
+Search_notfound:
+	mov ah, 09h
+	lea dx, Book_NotFound_Err
+	int 21h
+	ret
+search_book endp
+
+;------------------------------------------------------------------------------
+; print_title
+;   Input : BX = record index.  Prints BOOK_TITLES + BX*20 (stops at '$').
+;   Titles are max 19 chars + '$', so the '$' always exists inside the 20 bytes.
+;   Preserves all registers.
+;------------------------------------------------------------------------------
+print_title proc
+	push ax
+	push cx
+	push dx
+	mov ax, bx					; AX = index
+	mov cl, 20
+	mul cl						; AX = AL * 20 = byte offset of the title
+	lea dx, BOOK_TITLES			; DX = start of the title table
+	add dx, ax					; DX = address of this book's title
+	mov ah, 09h
+	int 21h
+	pop dx
+	pop cx
+	pop ax
+	ret
+print_title endp
+
+;------------------------------------------------------------------------------
+; print_category
+;   Input : AL = category code (1-4).  Prints its name.  Preserves all registers.
+;------------------------------------------------------------------------------
+print_category proc
+	push ax
+	push dx
+	cmp al, 1
+	je Cat_is1
+	cmp al, 2
+	je Cat_is2
+	cmp al, 3
+	je Cat_is3
+	lea dx, Cat_Lit				; Otherwise it must be 4
+	jmp Cat_print
+Cat_is1:
+	lea dx, Cat_CS
+	jmp Cat_print
+Cat_is2:
+	lea dx, Cat_Sci
+	jmp Cat_print
+Cat_is3:
+	lea dx, Cat_Hist
+Cat_print:
+	mov ah, 09h
+	int 21h
+	pop dx
+	pop ax
+	ret
+print_category endp
+
+;------------------------------------------------------------------------------
+; print_number
+;   Input : AX = unsigned 16-bit number.  Prints it in decimal.
+;   Method: divide by 10 again and again; each remainder is one digit, but they
+;           come out last-digit-first, so push them on the stack (CX counts them)
+;           and pop them back to print in the right order.
+;   Preserves all registers.
+;------------------------------------------------------------------------------
+print_number proc
+	push ax
+	push bx
+	push cx
+	push dx
+	mov bx, 10					; Divisor
+	mov cx, 0					; Digit counter
+Pn_divide:
+	mov dx, 0					; DX:AX / BX needs DX = 0
+	div bx						; AX = quotient, DX = remainder (a digit 0-9)
+	push dx						; Save the digit
+	inc cx
+	cmp ax, 0					; Quotient 0 -> no more digits
+	jne Pn_divide
+Pn_print:
+	pop dx						; Digits come back first-to-last
+	add dl, '0'					; Number -> ASCII
+	mov ah, 02h
+	int 21h
+	loop Pn_print
+	pop dx
+	pop cx
+	pop bx
+	pop ax
+	ret
+print_number endp
+
+;==============================================================================
+; [MEMBER 2] END
+;==============================================================================
 
 end main
