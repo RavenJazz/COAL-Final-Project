@@ -21,6 +21,14 @@ TITLE Library Book Borrowing & File Management System
     Temp_ID         dw ?			; Temp holder of Book ID
     Temp_Category   db ?			; Temp holder of Book Category
     Temp_Copies     db ?			; Temp holder of Book Copies
+    ; Temporary variables and fine settings for return_book
+    Temp_Days       dw ?			; Days overdue (0-60)
+    Temp_BaseFine   dw ?			; Days overdue x daily rate
+    Temp_Surcharge  dw ?			; 0 or LATE_SURCHARGE
+    DAILY_RATE      equ 25			; Fine per day overdue
+    LATE_SURCHARGE  equ 100			; Flat fee for heavy overdue
+    SURCHARGE_DAYS  equ 7			; Surcharge applies if days > 7
+    MAX_DAYS        equ 60			; Highest accepted days overdue
 
 	Intro db 13, 10, '========================================', 13, 10 ; Intro is the multiline string that will pop-up at the start of the program, 
           db '  8086 LIBRARY BORROWING & FINE SYSTEM  ', 13, 10			; where 13 = Carriage Return, 10 = Line Feed, '$' = End of string
@@ -68,7 +76,7 @@ TITLE Library Book Borrowing & File Management System
 	Return_BookID db 13, 10, 'Enter Book ID (1000-9999): $'
 	Return_BookTitle db 13, 10, 'Book: $'
 	Return_BookDays db 13, 10, 'Enter Days Overdue (0 if on time): $'
-	Return_BookReceiptHead db 13, 10, '----------------------------------------'
+	Return_BookReceiptHead db 13, 10, '----------------------------------------', 13, 10
 					 	   db		  '         LIBRARY RETURN RECEIPT         ', 13, 10
 					 	   db		  '----------------------------------------$'
 	Return_BookIDReceipt db 13, 10, 	'Book ID        : $'
@@ -80,6 +88,8 @@ TITLE Library Book Borrowing & File Management System
 						 db 			 '   TOTAL FINE DUE : $'
 	Return_BookAvailbleCopies db 13, 10, '========================================', 13, 10
 							  db 		 ' [OK] Book returned. Available Copies: $' 
+	Return_NotOut_Err db 13, 10, '[ERR] No copies of this book are currently checked out.$'
+	Return_Days_Err db 13, 10, '[ERR] Invalid days overdue. Enter 0-60.$'
 
 
 	; List of Strings for the Search_Book function
@@ -108,17 +118,21 @@ TITLE Library Book Borrowing & File Management System
     Master_LibHeader db 13, 10, '============================================================', 13, 10
                    db '             MASTER LIBRARY CIRCULATION SUMMARY             ', 13, 10
                    db '============================================================', 13, 10
-                   db 'ID    TITLE                CAT       AVAIL/TOT  STATUS', 13, 10
+                   db 'ID    TITLE                CAT        AVAIL/TOT  STATUS', 13, 10
                    db '------------------------------------------------------------', 13, 10, '$'
     Master_LibTot1   db '------------------------------------------------------------', 13, 10
-                   db 'Total Cataloged Titles   : $'
-    Master_LibTot2   db 13, 10, 'Total Copies Out on Loan : $'
-    Master_LibTot3   db 13, 10, 'Total Overdue Fines Paid : $'
+                   db 'Total Books Cataloged        : $'
+    Master_LibTot2   db 13, 10, 'Active Copies Out on Loan    : $'
+    Master_LibTot3   db 13, 10, 'Total Overdue Fines Collected: $'
     Master_LibFooter db 13, 10, '============================================================', 13, 10, '$'
 
-	; Just Placeholders for now DELETE when List of String are added to the given functions
-	Return_Book db 13, 10, '3$' 
-	Master_Lib db 13, 10, '5$'
+	; Extra data for master_lib
+	Master_Empty    db 'No books cataloged yet.', 13, 10, '$'
+	Status_AllOut   db 'ALL OUT$'
+	NewLine         db 13, 10, '$'
+	Cat_Pad         db 6, 4, 4, 1		; Spaces after each category name (column is 11 wide)
+	Count_Titles    dw ?				; Books cataloged
+	Count_OnLoan    dw ?				; Copies currently out
 
 	Error_Choice db 13, 10, '================================', 13, 10	;Multiline String for handling error of user	
 	             db 'Invalid Choice - Pick from [1-6]', 13, 10
@@ -145,11 +159,12 @@ pop_up proc				; This function displays the Intro multiline string
 	lea dx, Intro		; Displays Intro String
 	int 21h
 
-    mov ah, 01h			; Read single character -> stored in al as ASCII
-    int 21h
-
-    sub al, 30h      	; Convert ASCII to a number
-    mov Choice, al      ; Store the number to the Choice variable
+	call read_number	; Reads digits until Enter (0FFFFh if not a number)
+	cmp ax, 6
+	jbe Store_choice
+	mov ax, 0			; Anything above 6 becomes 0 = invalid choice
+Store_choice:
+	mov Choice, al      ; Store the number to the Choice variable
 	ret					; Return
 pop_up endp
 
@@ -175,17 +190,13 @@ Choice2:
 	call borrow_book		; [MEMBER 2] Borrow a Book (Checkout)
 	jmp end_switch
 Choice3:
-	mov ah, 09h
-	lea dx, Return_Book		; Displays Borrow_Book String
-	int 21h
+	call return_book		; Return a Book & Compute Fine
 	jmp end_switch
 Choice4:
 	call search_book		; [MEMBER 2] Search Book & Check Availability
 	jmp end_switch
 Choice5:
-	mov ah, 09h
-	lea dx, Master_Lib		; Displays Master_Lib String
-	int 21h
+	call master_lib			; View Master Library Summary
 	jmp end_switch
 Exit_prog:
 	jmp end_switch
@@ -271,12 +282,10 @@ add_book proc
 		mov ah, 09h
 		lea dx, Add_BookCategory	; Displays Add_BookCategory
 		int 21h
-		mov ah, 01h                 ; Read single character -> stored in al as ASCII
-		int 21h
-		sub al, 30h                 ; Convert ASCII to a number
-		cmp al, 1					; If category < 1 then it will reject it
+		call read_number            ; AX = number typed, then Enter
+		cmp ax, 1					; If category < 1 then it will reject it
 		jb invalid_cat				
-		cmp al, 4					; If category > 4 then it will reject it
+		cmp ax, 4					; If category > 4 then it will reject it
 		ja invalid_cat
 		mov Temp_Category, al		; Store the number to the Temp_Category
 		jmp Input_copies			; If everything is valid then it will jump to Input_copies
@@ -365,8 +374,10 @@ Read_digit:
     mov dx, 10
     mul dx                      	; AX = current_total * 10
     mov bx, ax
-    pop ax                      	; Restore new digit
+    pop ax                      	; Restore new digit (POP keeps the carry flag from MUL)
+    jc invalid_digit				; total * 10 did not fit in 16 bits
     add bx, ax                 		; current_total = (current_total * 10) + digit
+    jc invalid_digit				; sum did not fit in 16 bits
     inc cx
     jmp Read_digit					; Loops back
 
@@ -413,12 +424,15 @@ find_book proc
 	mov cx, 10					; 10 records to check -> LOOP counter
 	mov si, 0					; SI = word offset (steps of 2, because BOOK_IDS is DW)
 	mov bx, 0					; BX = record index (steps of 1)
+	cmp ax, 1000				; Below 1000 is not a valid ID (0 would match an empty slot)
+	jb Find_miss
 Find_loop:
 	cmp BOOK_IDS[si], ax		; Does this slot hold the ID we want? (empty slot = 0 never matches, ID >= 1000)
 	je Find_hit					; Equal -> jump to found
 	add si, 2					; Next word
 	inc bx						; Next index
 	loop Find_loop				; CX-1, repeat while CX != 0
+Find_miss:
 	stc							; Fell out of the loop: set carry flag = NOT FOUND
 	jmp Find_exit
 Find_hit:
@@ -436,7 +450,7 @@ find_book endp
 ;   Register roles: BX = record index, SI = BX*2 (word offset), AX = numbers
 ;   Jump conditions: JC  = book not found (carry set by find_book)
 ;                    JE  = BOOK_AVAIL = 0 (out of stock)
-;                    JB  = borrower ID < 1000;  JE (0FFFFh) = unreadable input
+;                    JB  = borrower ID < 1000;  JA = borrower ID > 9999 or unreadable
 ;------------------------------------------------------------------------------
 borrow_book proc
 	mov ah, 09h
@@ -444,7 +458,9 @@ borrow_book proc
 	int 21h
 	call read_number			; AX = typed number (0FFFFh if invalid)
 	call find_book				; BX = index, CF = 1 if not found
-	jc Borrow_notfound			; Not in catalog -> error
+	jnc Borrow_found
+	jmp Borrow_notfound			; Not in catalog -> error (too far for jc)
+Borrow_found:
 
 	mov ah, 09h
 	lea dx, Borrow_BookTitle	; "Book: "
@@ -467,8 +483,8 @@ Borrow_ask:						; Borrower ID input (loops until valid, like the other inputs)
 	call read_number
 	cmp ax, 1000				; Must be >= 1000
 	jb Borrow_badid
-	cmp ax, 0FFFFh				; 0FFFFh is read_number's "invalid" marker
-	je Borrow_badid
+	cmp ax, 9999				; Must be <= 9999 (also rejects the 0FFFFh marker)
+	ja Borrow_badid
 
 	; --- Record the checkout ---
 	mov si, bx					; SI = index
@@ -524,7 +540,9 @@ search_book proc
 	int 21h
 	call read_number
 	call find_book
-	jc Search_notfound
+	jnc Search_found			; jc alone cannot reach that far (short jump limit)
+	jmp Search_notfound
+Search_found:
 
 	mov si, bx
 	shl si, 1					; SI = index * 2 for the word arrays
@@ -696,5 +714,276 @@ print_number endp
 ;==============================================================================
 ; [MEMBER 2] END
 ;==============================================================================
+
+;------------------------------------------------------------------------------
+; return_book  (menu option 3)
+;   Steps: ask Book ID -> find it -> reject if no copy is checked out
+;          -> ask Days Overdue (0-60) -> compute fine -> BOOK_AVAIL+1,
+;          add fine to TOTAL_FINES -> print receipt
+;   Register roles: BX = record index, SI = BX*2 (word offset), AX = numbers
+;------------------------------------------------------------------------------
+return_book proc
+	mov ah, 09h
+	lea dx, Return_BookID		; "Enter Book ID (1000-9999): "
+	int 21h
+	call read_number			; AX = typed number (0FFFFh if invalid)
+	call find_book				; BX = index, CF = 1 if not found
+	jnc Ret_found
+	mov ah, 09h
+	lea dx, Book_NotFound_Err
+	int 21h
+	ret
+
+Ret_found:
+	mov ah, 09h
+	lea dx, Return_BookTitle	; "Book: "
+	int 21h
+	call print_title
+
+	mov al, BOOK_AVAIL[bx]
+	cmp al, BOOK_TOTAL[bx]		; At least 1 copy out only if AVAIL < TOTAL
+	jb Ret_ask_days
+	mov ah, 09h
+	lea dx, Return_NotOut_Err
+	int 21h
+	ret
+
+Ret_ask_days:					; Loops until the input is valid
+	mov ah, 09h
+	lea dx, Return_BookDays		; "Enter Days Overdue (0 if on time): "
+	int 21h
+	call read_number
+	cmp ax, MAX_DAYS			; Also rejects 0FFFFh (invalid input)
+	jbe Ret_compute
+	mov ah, 09h
+	lea dx, Return_Days_Err
+	int 21h
+	jmp Ret_ask_days
+
+Ret_compute:
+	mov Temp_Days, ax
+
+	; Base fine = days x rate (max 60 x 25 = 1500, fits in AX)
+	mov cx, DAILY_RATE
+	mul cx						; DX:AX = AX * CX
+	mov Temp_BaseFine, ax
+
+	; Surcharge only if days > 7
+	mov Temp_Surcharge, 0
+	cmp Temp_Days, SURCHARGE_DAYS
+	jbe Ret_total
+	mov Temp_Surcharge, LATE_SURCHARGE
+
+Ret_total:
+	add ax, Temp_Surcharge		; AX = total fine (max 1600)
+
+	; --- Record the return ---
+	inc BOOK_AVAIL[bx]			; One more copy back on the shelf
+	add TOTAL_FINES, ax
+	jnc Ret_receipt
+	mov TOTAL_FINES, 0FFFFh		; Cap at 65535 instead of wrapping around
+
+Ret_receipt:					; AX still holds the total fine
+	push ax						; Save it while the receipt is printed
+	mov si, bx
+	shl si, 1					; SI = index * 2 for BOOK_IDS
+
+	mov ah, 09h
+	lea dx, Return_BookReceiptHead
+	int 21h
+
+	mov ah, 09h
+	lea dx, Return_BookIDReceipt
+	int 21h
+	mov ax, BOOK_IDS[si]
+	call print_number
+
+	mov ah, 09h
+	lea dx, Return_BookTitleReceipt
+	int 21h
+	call print_title
+
+	mov ah, 09h
+	lea dx, Return_BookDaysReceipt
+	int 21h
+	mov ax, Temp_Days
+	call print_number
+
+	mov ah, 09h
+	lea dx, Return_BookFineReceipt
+	int 21h
+	mov ax, Temp_BaseFine
+	call print_number
+
+	mov ah, 09h
+	lea dx, Return_BookChargeReceipt
+	int 21h
+	mov ax, Temp_Surcharge
+	call print_number
+
+	mov ah, 09h
+	lea dx, Return_BookTotalFine
+	int 21h
+	pop ax						; Total fine
+	call print_number
+
+	mov ah, 09h
+	lea dx, Return_BookAvailbleCopies
+	int 21h
+	mov al, BOOK_AVAIL[bx]
+	mov ah, 0
+	call print_number
+	ret
+return_book endp
+
+;------------------------------------------------------------------------------
+; master_lib  (menu option 5)
+;   Prints one row per cataloged book, then the library totals.
+;   Register roles: BX = record index, SI = BX*2 (word offset), CX = padding
+;   Copies out on loan = sum of (BOOK_TOTAL - BOOK_AVAIL)
+;------------------------------------------------------------------------------
+master_lib proc
+	mov ah, 09h
+	lea dx, Master_LibHeader
+	int 21h
+	mov Count_Titles, 0
+	mov Count_OnLoan, 0
+	mov bx, 0
+
+Ml_loop:
+	mov si, bx
+	shl si, 1					; SI = index * 2
+	cmp BOOK_IDS[si], 0			; Skip empty slots
+	jne Ml_row
+	jmp Ml_next
+
+Ml_row:
+	inc Count_Titles
+	mov al, BOOK_TOTAL[bx]
+	sub al, BOOK_AVAIL[bx]		; Copies of this book that are out
+	mov ah, 0
+	add Count_OnLoan, ax
+
+	; ID column (4 digits + 2 spaces)
+	mov ax, BOOK_IDS[si]
+	call print_number
+	mov cx, 2
+	call print_spaces
+
+	; Title column (21 wide)
+	call print_title
+	mov ax, bx
+	mov dl, 20
+	mul dl
+	mov di, ax					; DI = start of this title
+	mov cx, 21
+Ml_length:						; CX ends as 21 - title length
+	cmp BOOK_TITLES[di], '$'
+	je Ml_title_pad
+	inc di
+	dec cx
+	jnz Ml_length
+Ml_title_pad:
+	call print_spaces
+
+	; Category column (11 wide)
+	mov al, BOOK_CAT[bx]
+	call print_category
+	mov ah, 0
+	mov di, ax
+	dec di						; Category 1-4 -> table index 0-3
+	mov cl, Cat_Pad[di]
+	mov ch, 0
+	call print_spaces
+
+	; Available / Total column (11 wide)
+	mov al, BOOK_AVAIL[bx]
+	mov ah, 0
+	call print_number
+	mov ah, 02h
+	mov dl, '/'
+	int 21h
+	mov al, BOOK_TOTAL[bx]
+	mov ah, 0
+	call print_number
+	mov cx, 8					; 8 spaces after "a/t"
+	cmp BOOK_AVAIL[bx], 10		; One fewer for each two-digit number
+	jb Ml_check_total
+	dec cx
+Ml_check_total:
+	cmp BOOK_TOTAL[bx], 10
+	jb Ml_status
+	dec cx
+Ml_status:
+	call print_spaces
+
+	; Status column
+	lea dx, Status_Avail
+	cmp BOOK_AVAIL[bx], 0
+	jne Ml_print_status
+	lea dx, Status_AllOut
+Ml_print_status:
+	mov ah, 09h
+	int 21h
+	mov ah, 09h
+	lea dx, NewLine
+	int 21h
+
+Ml_next:
+	inc bx
+	cmp bx, 10
+	jae Ml_totals
+	jmp Ml_loop					; LOOP cannot reach this far
+
+Ml_totals:
+	cmp Count_Titles, 0
+	jne Ml_print_totals
+	mov ah, 09h
+	lea dx, Master_Empty
+	int 21h
+
+Ml_print_totals:
+	mov ah, 09h
+	lea dx, Master_LibTot1
+	int 21h
+	mov ax, Count_Titles
+	call print_number
+
+	mov ah, 09h
+	lea dx, Master_LibTot2
+	int 21h
+	mov ax, Count_OnLoan
+	call print_number
+
+	mov ah, 09h
+	lea dx, Master_LibTot3
+	int 21h
+	mov ax, TOTAL_FINES
+	call print_number
+
+	mov ah, 09h
+	lea dx, Master_LibFooter
+	int 21h
+	ret
+master_lib endp
+
+;------------------------------------------------------------------------------
+; print_spaces
+;   Input : CX = number of spaces (at least 1).  Preserves all registers.
+;------------------------------------------------------------------------------
+print_spaces proc
+	push ax
+	push cx
+	push dx
+	mov ah, 02h
+	mov dl, ' '
+Sp_loop:
+	int 21h
+	loop Sp_loop
+	pop dx
+	pop cx
+	pop ax
+	ret
+print_spaces endp
 
 end main
